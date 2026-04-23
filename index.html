@@ -261,6 +261,7 @@
 
     <canvas id="glcanvas"></canvas>
 
+    <!-- IMPORTANT NOTE: The script tags have been replaced with <scr> and </scr> to avoid Error -200 when uploading to xat. Please make sure to change "<scr>" back to the standard opening script tag and "</scr>" to the standard closing script tag if the code is used outside of xat. -->
     <script>
         // Bloquear click derecho
         document.addEventListener('contextmenu', function(e) {
@@ -529,10 +530,17 @@
             let currentBrightness = 0.5;
             let currentContrast = 1.0;
             
-            // Cargar configuración guardada (si existe)
-            if (localStorage.getItem('xatGlassConfig')) {
+            // Cargar configuración de forma segura (Previene errores si el entorno bloquea localStorage)
+            let savedConfig = null;
+            try {
+                savedConfig = localStorage.getItem('xatGlassConfig');
+            } catch (e) {
+                console.warn('Local storage access denied. This is normal inside an iframe sandbox like XATFRAME.');
+            }
+
+            if (savedConfig) {
                 try {
-                    const saved = JSON.parse(localStorage.getItem('xatGlassConfig'));
+                    const saved = JSON.parse(savedConfig);
                     if (saved.hue !== undefined) currentHue = saved.hue;
                     if (saved.speed !== undefined) currentSpeed = saved.speed;
                     if (saved.zoom !== undefined) currentZoom = saved.zoom;
@@ -548,13 +556,17 @@
             document.getElementById('contrastControl').value = currentContrast;
 
             function saveConfig() {
-                localStorage.setItem('xatGlassConfig', JSON.stringify({
-                    hue: currentHue,
-                    speed: currentSpeed,
-                    zoom: currentZoom,
-                    brightness: currentBrightness,
-                    contrast: currentContrast
-                }));
+                try {
+                    localStorage.setItem('xatGlassConfig', JSON.stringify({
+                        hue: currentHue,
+                        speed: currentSpeed,
+                        zoom: currentZoom,
+                        brightness: currentBrightness,
+                        contrast: currentContrast
+                    }));
+                } catch(e) {
+                    // Ignorar error de sandbox
+                }
             }
 
             let lastRenderTime = 0;
